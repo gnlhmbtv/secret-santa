@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Secret Santa 🎅</title>
     <style>
+        /* Mövcud CSS kodunuz (dəyişmədi) */
         * {
             margin: 0;
             padding: 0;
@@ -87,6 +88,15 @@
             gap: 10px;
             margin-bottom: 20px;
         }
+
+        /* Əlavə olaraq şifrə girişi üçün xüsusi stil əlavə edildi */
+        .input-group-vertical {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
 
         input[type="text"], input[type="password"] {
             flex: 1;
@@ -306,7 +316,6 @@
         <div id="app"></div>
     </div>
 
-    <!-- Firebase SDK -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.7.1/firebase-app-compat.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.7.1/firebase-firestore-compat.min.js"></script>
 
@@ -343,11 +352,11 @@
         createSnowflakes();
 
         // App State
-        let participants = [];
+        // participants indi adları deyil, obyektləri saxlayır: { name: '...', password: '...', wishlist: [...] }
+        let participants = []; 
         let assignments = {};
-        let wishlists = {};
-        let currentView = 'setup';
-        let currentUser = '';
+        let currentView = 'login'; // Başlanğıc görkünü 'login' olaraq dəyişdirildi
+        let currentUser = null; // Hazırda daxil olmuş istifadəçinin obyekti
         let adminPassword = 'santa2024'; // Change this!
 
         // Load data from Firestore
@@ -356,10 +365,21 @@
                 const doc = await db.collection('secretSanta').doc('data').get();
                 if (doc.exists) {
                     const data = doc.data();
-                    participants = data.participants || [];
+                    // Participants indi obyekt siyahısıdır
+                    participants = data.participants || []; 
                     assignments = data.assignments || {};
-                    wishlists = data.wishlists || {};
+                    // Wishlist indi participants obyektlərinin daxilindədir, lakin köhnə databaza uyğun olsun deyə saxlanılır
+                    // Əsasən wishlist-ə participants-da daxil olunacaq
+                    // wishlists = data.wishlists || {}; 
                 }
+
+                // Əgər admin çəkiliş edibsə, login səhifəsini göstər
+                if (Object.keys(assignments).length > 0) {
+                    currentView = 'login';
+                } else {
+                    currentView = 'setup';
+                }
+
                 render();
             } catch (error) {
                 console.error('Error loading data:', error);
@@ -371,10 +391,10 @@
         // Save data to Firestore
         async function saveData() {
             try {
+                // participants indi wishlist datalarını da özündə saxlayır
                 await db.collection('secretSanta').doc('data').set({
-                    participants,
+                    participants, // Yeni format
                     assignments,
-                    wishlists,
                     lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
                 });
                 return true;
@@ -385,57 +405,91 @@
             }
         }
 
-        // Add participant
+        // --- Yeni İstifadəçi Funksiyaları ---
+
+        // Login/Şifrə Təyini
+        async function loginOrSetPassword() {
+            const nameInput = document.getElementById('userName').value.trim();
+            const passwordInput = document.getElementById('userPassword').value;
+            
+            if (!nameInput || !passwordInput) {
+                showAlert('Ad və şifrəni daxil edin.', 'error');
+                return;
+            }
+
+            const participant = participants.find(p => p.name.toLowerCase() === nameInput.toLowerCase());
+
+            if (participant) {
+                // Giriş
+                if (participant.password === passwordInput) {
+                    currentUser = participant;
+                    currentView = 'userDashboard';
+                    showAlert(`Xoş gəlmisiniz, ${currentUser.name}!`, 'success');
+                } else {
+                    showAlert('Şifrə yanlışdır!', 'error');
+                }
+            } else {
+                // Yeni iştirakçı əlavə edilməyibsə, qeydiyyat yoxdur
+                showAlert('Belə bir iştirakçı adı tapılmadı. Zəhmət olmasa adminlə əlaqə saxlayın.', 'error');
+            }
+
+            render();
+        }
+
+        // Add participant (Admin funksiyası yeniləndi)
         async function addParticipant() {
             const input = document.getElementById('newParticipant');
             const name = input.value.trim();
             
-            if (name && !participants.includes(name)) {
-                participants.push(name);
-                wishlists[name] = [];
+            if (name && !participants.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+                participants.push({ name: name, password: '', wishlist: [] });
                 input.value = '';
                 if (await saveData()) {
-                    showAlert(`${name} added successfully!`, 'success');
+                    showAlert(`${name} iştirakçılara əlavə edildi!`, 'success');
                     render();
                 }
+            } else if (name) {
+                showAlert('Bu iştirakçı artıq var.', 'error');
             }
         }
 
-        // Remove participant
+        // Remove participant (Admin funksiyası yeniləndi)
         async function removeParticipant(name) {
-            if (confirm(`Remove ${name} from Secret Santa?`)) {
-                participants = participants.filter(p => p !== name);
+            if (confirm(`Həqiqətənmi ${name}-i Secret Santa-dan çıxarmaq istəyirsiniz?`)) {
+                participants = participants.filter(p => p.name !== name);
                 delete assignments[name];
-                delete wishlists[name];
+                
                 if (await saveData()) {
-                    showAlert(`${name} removed successfully!`, 'success');
+                    showAlert(`${name} çıxarıldı!`, 'success');
                     render();
                 }
             }
         }
 
-        // Draw names
+        // Draw names (Dəyişmədi)
         async function drawNames(password) {
             if (password !== adminPassword) {
-                showAlert('Incorrect admin password!', 'error');
+                showAlert('Admin şifrəsi yanlışdır!', 'error');
                 return;
             }
 
             if (participants.length < 2) {
-                showAlert('Need at least 2 participants!', 'error');
+                showAlert('Ən azı 2 iştirakçı olmalıdır!', 'error');
                 return;
             }
-
+            
+            // ... (Köhnə drawNames mantığı eynidir) ...
             let validAssignment = false;
             let newAssignments = {};
             let attempts = 0;
+            const participantNames = participants.map(p => p.name);
 
             while (!validAssignment && attempts < 100) {
                 attempts++;
                 newAssignments = {};
-                const available = [...participants];
+                const available = [...participantNames];
 
-                for (let giver of participants) {
+                for (let giver of participantNames) {
                     const possibleRecipients = available.filter(r => r !== giver);
                     
                     if (possibleRecipients.length === 0) break;
@@ -447,70 +501,137 @@
                     available.splice(available.indexOf(recipient), 1);
                 }
 
-                if (Object.keys(newAssignments).length === participants.length) {
+                if (Object.keys(newAssignments).length === participantNames.length) {
                     validAssignment = true;
                 }
             }
 
+
             if (validAssignment) {
                 assignments = newAssignments;
                 if (await saveData()) {
-                    showAlert('Names drawn successfully! 🎉', 'success');
+                    showAlert('Adlar uğurla çəkildi! 🎉', 'success');
                     render();
                 }
             } else {
-                showAlert('Failed to draw names. Please try again.', 'error');
+                showAlert('Adları çəkmək mümkün olmadı. Təkrar cəhd edin.', 'error');
             }
         }
 
-        // Add wish item
+        // Add wish item (Yeniləndi)
         async function addWishItem() {
             const input = document.getElementById('newWishItem');
             const item = input.value.trim();
             
             if (item && currentUser) {
-                if (!wishlists[currentUser]) {
-                    wishlists[currentUser] = [];
+                // İstək siyahısını currentUser obyektinin daxilində saxlayırıq
+                if (!currentUser.wishlist) {
+                    currentUser.wishlist = [];
                 }
-                wishlists[currentUser].push(item);
+                currentUser.wishlist.push(item);
                 input.value = '';
-                if (await saveData()) {
-                    render();
+                
+                // participants siyahısında da dəyişikliyi etməliyik
+                const index = participants.findIndex(p => p.name === currentUser.name);
+                if (index !== -1) {
+                    participants[index] = currentUser;
+                    if (await saveData()) {
+                        render();
+                    }
                 }
             }
         }
 
-        // Remove wish item
+        // Remove wish item (Yeniləndi)
         async function removeWishItem(index) {
-            if (currentUser && wishlists[currentUser]) {
-                wishlists[currentUser].splice(index, 1);
-                if (await saveData()) {
-                    render();
+            if (currentUser && currentUser.wishlist) {
+                currentUser.wishlist.splice(index, 1);
+
+                // participants siyahısında da dəyişikliyi etməliyik
+                const pIndex = participants.findIndex(p => p.name === currentUser.name);
+                if (pIndex !== -1) {
+                    participants[pIndex] = currentUser;
+                    if (await saveData()) {
+                        render();
+                    }
                 }
             }
         }
+        
+        // Şifrə Təyin Et (Daxil olmamış iştirakçı üçün)
+        async function setInitialPassword() {
+            const name = document.getElementById('setPasswordName').value.trim();
+            const password = document.getElementById('setPasswordPass').value;
 
-        // Reset everything
-        async function resetAll(password) {
-            if (password !== adminPassword) {
-                showAlert('Incorrect admin password!', 'error');
+            if (!name || !password) {
+                showAlert('Ad və şifrəni daxil edin!', 'error');
                 return;
             }
 
-            if (confirm('Reset everything? This cannot be undone!')) {
+            const participant = participants.find(p => p.name.toLowerCase() === name.toLowerCase());
+
+            if (participant) {
+                if (participant.password) {
+                    showAlert('Bu iştirakçının şifrəsi artıq təyin olunub. Xahiş edirik, giriş edin.', 'error');
+                    return;
+                }
+                
+                // Şifrəni təyin et
+                participant.password = password;
+                
+                // participants siyahısında dəyişikliyi qeyd et
+                const index = participants.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+                if (index !== -1) {
+                    participants[index] = participant;
+                    if (await saveData()) {
+                        showAlert(`Şifrə uğurla təyin edildi, ${participant.name}! İndi giriş edə bilərsiniz.`, 'success');
+                        document.getElementById('setPasswordName').value = '';
+                        document.getElementById('setPasswordPass').value = '';
+                        currentView = 'login';
+                        render();
+                    }
+                }
+            } else {
+                showAlert('Bu adda iştirakçı tapılmadı.', 'error');
+            }
+        }
+
+        // Secret Santa'yı bilmek (Yalnız daxil olduqdan sonra)
+        function revealRecipient() {
+            if (!currentUser) return; // Təhlükəsizlik üçün
+            
+            const recipientName = assignments[currentUser.name];
+            
+            if (!recipientName) {
+                showAlert('Hələ ad çəkilməyib və ya sizin üçün heç kim çıxmayıb. Adminlə əlaqə saxlayın.', 'error');
+                return;
+            }
+            
+            currentView = 'reveal';
+            render();
+        }
+
+
+        // Reset everything (Dəyişmədi)
+        async function resetAll(password) {
+            if (password !== adminPassword) {
+                showAlert('Admin şifrəsi yanlışdır!', 'error');
+                return;
+            }
+
+            if (confirm('Hər şeyi sıfırlamaq istəyirsiniz? Bu, geri qaytarıla bilməz!')) {
                 participants = [];
                 assignments = {};
-                wishlists = {};
-                currentUser = '';
+                currentUser = null;
                 currentView = 'setup';
                 if (await saveData()) {
-                    showAlert('Everything has been reset!', 'success');
+                    showAlert('Hər şey sıfırlandı!', 'success');
                     render();
                 }
             }
         }
 
-        // Show alert
+        // Show alert (Dəyişmədi)
         function showAlert(message, type) {
             const alertDiv = document.createElement('div');
             alertDiv.className = `alert alert-${type}`;
@@ -525,79 +646,115 @@
         // Render UI
         function render() {
             const app = document.getElementById('app');
+            let participantNames = participants.map(p => p.name);
             
-            if (currentView === 'setup') {
+            // --- Giriş Səhifəsi (login) ---
+            if (currentView === 'login') {
                 app.innerHTML = `
                     <div class="card">
-                        <div class="admin-section">
-                            <h3 style="color: #d35400; margin-bottom: 15px;">👑 Admin Controls</h3>
-                            <div class="input-group">
-                                <input type="password" id="adminPass" placeholder="Admin Password" onkeypress="if(event.key==='Enter') drawNames(this.value)">
-                                <button onclick="drawNames(document.getElementById('adminPass').value)">
-                                    🎲 Draw Names
-                                </button>
-                                <button class="reset-btn" onclick="resetAll(document.getElementById('adminPass').value)">
-                                    🔄 Reset All
-                                </button>
+                        <h2 class="section-title">👤 Giriş / Şifrə Təyini</h2>
+                        
+                        ${participants.some(p => !p.password) ? `
+                            <p style="margin-bottom: 15px;">İlk dəfə daxil olursunuzsa, **Adınızı** daxil edib özünüzə bir **Şifrə təyin edin**.</p>
+                            <div class="input-group-vertical">
+                                <input type="text" id="setPasswordName" placeholder="Adınız" onkeypress="if(event.key==='Enter') setInitialPassword()">
+                                <input type="password" id="setPasswordPass" placeholder="Yeni şifrəniz" onkeypress="if(event.key==='Enter') setInitialPassword()">
+                                <button onclick="setInitialPassword()">🔒 Şifrəni Təyin Et</button>
                             </div>
-                            <p style="color: #666; font-size: 14px; margin-top: 10px;">
-                                Default password: <code>santa2024</code> (change in code)
-                            </p>
+                            <hr style="margin: 20px 0;">
+                        ` : ''}
+
+                        <h3 style="color: #667eea; margin-bottom: 15px;">Daxil Ol</h3>
+                        <div class="input-group-vertical">
+                            <input type="text" id="userName" placeholder="Adınız" onkeypress="if(event.key==='Enter') loginOrSetPassword()">
+                            <input type="password" id="userPassword" placeholder="Şifrəniz" onkeypress="if(event.key==='Enter') loginOrSetPassword()">
+                            <button onclick="loginOrSetPassword()">🔑 Daxil Ol</button>
                         </div>
                     </div>
 
                     <div class="card">
                         <h2 class="section-title">
-                            👥 Participants <span class="status-badge">${participants.length}/14</span>
+                            👥 İştirakçılar <span class="status-badge">${participantNames.length} nəfər</span>
                         </h2>
-                        
-                        <div class="input-group">
-                            <input type="text" id="newParticipant" placeholder="Enter participant name" onkeypress="if(event.key==='Enter') addParticipant()">
-                            <button onclick="addParticipant()">➕ Add</button>
-                        </div>
-
                         <div class="participants-grid">
-                            ${participants.map(name => `
+                            ${participantNames.map(name => `
                                 <div class="participant-card">
                                     <span class="participant-name">${name}</span>
-                                    <button class="delete-btn" onclick="removeParticipant('${name}')">🗑️</button>
                                 </div>
                             `).join('')}
                         </div>
                     </div>
-
-                    ${Object.keys(assignments).length > 0 ? `
-                        <div class="card">
-                            <h2 class="section-title">🎁 Check Your Secret Santa</h2>
-                            <div class="input-group">
-                                <input type="text" id="nameCheck" placeholder="Enter your name" onkeypress="if(event.key==='Enter') {currentUser=this.value; currentView='reveal'; render();}">
-                                <button onclick="currentUser=document.getElementById('nameCheck').value; currentView='reveal'; render();">
-                                    🔍 Reveal
-                                </button>
-                            </div>
-                        </div>
-                    ` : ''}
                 `;
-            } else if (currentView === 'reveal') {
-                const recipient = assignments[currentUser];
-                const recipientWishlist = wishlists[recipient] || [];
+            } 
+            
+            // --- İstifadəçi Paneli (userDashboard) ---
+            else if (currentView === 'userDashboard') {
+                const isDrawn = Object.keys(assignments).length > 0;
                 
                 app.innerHTML = `
                     <div class="card">
-                        <button onclick="currentView='setup'; currentUser=''; render();" style="margin-bottom: 20px;">
-                            ← Back
+                        <h2 class="section-title">👋 Xoş Gəldin, ${currentUser.name}!</h2>
+                        
+                        <div style="margin-bottom: 20px;">
+                            <button onclick="currentUser=null; currentView='login'; render();">
+                                ← Çıxış Et
+                            </button>
+                        </div>
+
+                        ${isDrawn ? `
+                            <h3 style="color: #d35400; margin-bottom: 15px;">🎁 Gizli Santa'nı Bil</h3>
+                            <button class="draw-btn" onclick="revealRecipient()">
+                                🔍 Mənim üçün kim çıxdı?
+                            </button>
+                        ` : `
+                            <div class="alert alert-error">
+                                🔔 Admin hələ adları çəkməyib. Zəhmət olmasa gözləyin.
+                            </div>
+                        `}
+
+                        <div class="wishlist-section" style="margin-top: 30px; background: #e8f5e9;">
+                            <h3 style="color: #2e7d32; margin-bottom: 15px;">📝 Sənin İstək Siyahın</h3>
+                            <div class="input-group">
+                                <input type="text" id="newWishItem" placeholder="Bəyəndiyin nəyisə əlavə et..." onkeypress="if(event.key==='Enter') addWishItem()">
+                                <button onclick="addWishItem()" style="background: #27ae60;">➕ Əlavə Et</button>
+                            </div>
+                            <div class="wishlist-items">
+                                ${(currentUser.wishlist || []).map((item, index) => `
+                                    <div class="wish-item">
+                                        <span>⭐ ${item}</span>
+                                        <button class="delete-btn" onclick="removeWishItem(${index})">🗑ə</button>
+                                    </div>
+                                `).join('')}
+                                ${(!currentUser.wishlist || currentUser.wishlist.length === 0) ? 
+                                    '<p style="color: #666; text-align: center;">Siyahın boşdur. Nə istədiyini əlavə et!</p>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // --- Nəticə Səhifəsi (reveal) ---
+            else if (currentView === 'reveal') {
+                const recipientName = assignments[currentUser.name];
+                const recipient = participants.find(p => p.name === recipientName);
+                const recipientWishlist = recipient ? recipient.wishlist : [];
+                
+                app.innerHTML = `
+                    <div class="card">
+                        <button onclick="currentView='userDashboard'; render();" style="margin-bottom: 20px;">
+                            ← Geriyə
                         </button>
 
                         <div class="result-card">
-                            <h3>🎅 Hello, ${currentUser}!</h3>
-                            <p>Your Secret Santa recipient is:</p>
-                            <div class="recipient">🎁 ${recipient} 🎁</div>
-                            <p style="color: #666;">Keep it secret! 🤫</p>
+                            <h3>🎅 Salam, ${currentUser.name}!</h3>
+                            <p>Sənin Gizli Santa'n:</p>
+                            <div class="recipient">🎁 ${recipientName} 🎁</div>
+                            <p style="color: #666;">Sirr saxla! 🤫</p>
                         </div>
 
-                        ${recipientWishlist.length > 0 ? `
+                        ${recipientWishlist && recipientWishlist.length > 0 ? `
                             <div class="wishlist-section">
-                                <h3 style="color: #d35400; margin-bottom: 15px;">💝 ${recipient}'s Wishlist</h3>
+                                <h3 style="color: #d35400; margin-bottom: 15px;">💝 ${recipientName}-in İstək Siyahısı</h3>
                                 <div class="wishlist-items">
                                     ${recipientWishlist.map(item => `
                                         <div class="wish-item">
@@ -609,25 +766,66 @@
                         ` : `
                             <div class="wishlist-section">
                                 <p style="color: #666; text-align: center;">
-                                    ${recipient} hasn't added any wishes yet
+                                    ${recipientName} hələ heç bir istək əlavə etməyib.
                                 </p>
                             </div>
                         `}
+                        
+                        <div style="margin-top: 30px;">
+                            <button onclick="currentView='userDashboard'; render();" style="width: 100%;">
+                                İstək Siyahımı Redaktə Et
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
 
-                        <div class="wishlist-section" style="margin-top: 30px; background: #e8f5e9;">
-                            <h3 style="color: #2e7d32; margin-bottom: 15px;">📝 Your Wishlist</h3>
+            // --- Admin Səhifəsi (setup) ---
+            else if (currentView === 'setup') {
+                app.innerHTML = `
+                    <div class="card">
+                        <div class="admin-section">
+                            <h3 style="color: #d35400; margin-bottom: 15px;">👑 Admin İdarəetməsi</h3>
                             <div class="input-group">
-                                <input type="text" id="newWishItem" placeholder="Add something you'd like..." onkeypress="if(event.key==='Enter') addWishItem()">
-                                <button onclick="addWishItem()" style="background: #27ae60;">➕ Add</button>
+                                <input type="password" id="adminPass" placeholder="Admin Şifrəsi" onkeypress="if(event.key==='Enter') drawNames(this.value)">
+                                <button onclick="drawNames(document.getElementById('adminPass').value)" ${participantNames.length < 2 ? 'disabled' : ''}>
+                                    🎲 Adları Çək
+                                </button>
+                                <button class="reset-btn" onclick="resetAll(document.getElementById('adminPass').value)">
+                                    🔄 Hər Şeyi Sıfırla
+                                </button>
                             </div>
-                            <div class="wishlist-items">
-                                ${(wishlists[currentUser] || []).map((item, index) => `
-                                    <div class="wish-item">
-                                        <span>⭐ ${item}</span>
-                                        <button class="delete-btn" onclick="removeWishItem(${index})">🗑️</button>
-                                    </div>
-                                `).join('')}
-                            </div>
+                            <p style="color: #666; font-size: 14px; margin-top: 10px;">
+                                Default şifrə: <code>santa2024</code> (kodu dəyişin)
+                            </p>
+                            ${Object.keys(assignments).length > 0 ? `
+                                <div class="alert alert-success" style="margin-top: 15px;">
+                                    ✅ Adlar çəkilib. İştirakçılar artıq giriş edə bilərlər.
+                                </div>
+                                <button onclick="currentView='login'; render();" style="margin-top: 10px;">
+                                    İştirakçı Giriş Səhifəsinə Keç
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h2 class="section-title">
+                            👥 İştirakçılar <span class="status-badge">${participantNames.length} nəfər</span>
+                        </h2>
+                        
+                        <div class="input-group">
+                            <input type="text" id="newParticipant" placeholder="İştirakçının adını daxil et" onkeypress="if(event.key==='Enter') addParticipant()">
+                            <button onclick="addParticipant()">➕ Əlavə Et</button>
+                        </div>
+
+                        <div class="participants-grid">
+                            ${participants.map(p => `
+                                <div class="participant-card">
+                                    <span class="participant-name">${p.name}</span>
+                                    <button class="delete-btn" onclick="removeParticipant('${p.name}')">🗑️</button>
+                                </div>
+                            `).join('')}
                         </div>
                     </div>
                 `;
