@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,7 +16,8 @@
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 10vh; /* Yüklənmə sürəti üçün bir az azaldıldı */
+            min-height: 10vh;
+            /* Yüklənmə sürəti üçün bir az azaldıldı */
             padding: 20px;
         }
 
@@ -52,26 +54,40 @@
         .header h1 {
             font-size: 3em;
             margin-bottom: 10px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
         }
 
         .card {
             background: white;
             border-radius: 20px;
             padding: 30px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
             margin-bottom: 30px;
             animation: slideUp 0.5s ease-out;
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-20px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         @keyframes slideUp {
-            from { opacity: 0; transform: translateY(30px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         .section-title {
@@ -82,7 +98,7 @@
             align-items: center;
             gap: 10px;
         }
-        
+
         .input-group-vertical {
             display: flex;
             flex-direction: column;
@@ -90,7 +106,8 @@
             margin-bottom: 20px;
         }
 
-        input[type="text"], input[type="password"] {
+        input[type="text"],
+        input[type="password"] {
             flex: 1;
             padding: 15px;
             border: 2px solid #e0e0e0;
@@ -102,7 +119,7 @@
         input:focus {
             outline: none;
             border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
         }
 
         button {
@@ -122,7 +139,7 @@
 
         button:hover {
             transform: translateY(-2px);
-            box-shadow: 0 10px 25px rgba(102,126,234,0.4);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
         }
 
         button:active {
@@ -157,7 +174,7 @@
             font-size: 1.1em;
             color: #333;
         }
-        
+
         .result-card {
             background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
             padding: 30px;
@@ -172,7 +189,7 @@
             color: #c0392b;
             font-weight: bold;
             margin: 20px 0;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
         }
 
         .wishlist-section {
@@ -181,7 +198,7 @@
             background: #fff9e6;
             border-radius: 15px;
         }
-        
+
         .wishlist-items {
             margin-top: 15px;
         }
@@ -194,9 +211,9 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
         }
-        
+
         .alert {
             padding: 15px;
             border-radius: 10px;
@@ -216,13 +233,14 @@
         }
     </style>
 </head>
+
 <body>
     <div id="snowflakes"></div>
-    
+
     <div class="container">
         <div class="header">
-            <h1>🎅 Secret Santa 2024 🎄</h1>
-            <p>Gizli Santa'nı tap və istək siyahını paylaş!</p>
+            <h1>🎅 Secret Santa 2025 🎄</h1>
+            <p>Kimə hədiyyə alacağını gör və istək siyahını paylaş!</p>
         </div>
 
         <div id="app"></div>
@@ -248,17 +266,17 @@
 
         // Təyin Edilmiş İştirakçılar
         const INITIAL_PARTICIPANTS_NAMES = [
-            "Günel", "Ceyhun müəllim", "Sevil xanım", "Kamran müəllim", 
-            "Teymur müəllim", "Aydan", "Ramiz", "Elgün", 
-            "Türkan xanım", "Arzu", "Gülsüm", "Sevinc", "Nərgiz", 
+            "Günel", "Ceyhun müəllim", "Sevil xanım", "Kamran müəllim",
+            "Teymur müəllim", "Aydan", "Ramiz", "Elgün",
+            "Türkan xanım", "Arzu", "Gülsüm", "Sevinc", "Nərgiz",
             "Nailə xanım"
         ];
 
         // Global State
         let participants = []; // { name: '...', password: '...', wishlist: [...] }
         let assignments = {};  // { 'Giver': 'Recipient' }
-        let currentView = 'loading'; 
-        let currentUser = null; 
+        let currentView = 'loading';
+        let currentUser = null;
 
         // --- Helper Funksiyalar ---
 
@@ -269,19 +287,19 @@
             const alertDiv = document.createElement('div');
             alertDiv.className = `alert alert-${type}`;
             alertDiv.textContent = message;
-            
+
             const app = document.getElementById('app');
             app.insertBefore(alertDiv, app.firstChild);
-            
+
             setTimeout(() => alertDiv.remove(), 3000);
         }
-        
+
         // --- Firebase İdarəetməsi ---
 
         async function saveData() {
             try {
                 await db.collection('secretSanta').doc('data').set({
-                    participants, 
+                    participants,
                     assignments,
                     lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
                 });
@@ -292,7 +310,7 @@
                 return false;
             }
         }
-        
+
         // --- Əsas Çəkmə Məntiqi (Avtomatik) ---
 
         async function drawNamesAndSave() {
@@ -309,12 +327,12 @@
 
                 for (let giver of participantNames) {
                     const possibleRecipients = available.filter(r => r !== giver);
-                    
+
                     if (possibleRecipients.length === 0) break;
-                    
+
                     const randomIndex = Math.floor(Math.random() * possibleRecipients.length);
                     const recipient = possibleRecipients[randomIndex];
-                    
+
                     newAssignments[giver] = recipient;
                     available.splice(available.indexOf(recipient), 1);
                 }
@@ -332,20 +350,20 @@
                 console.error('Avtomatik çəkmə prosesi uğursuz oldu.');
             }
         }
-        
+
         async function initializeParticipants() {
             // Əgər iştirakçı siyahısı boşdursa, hazır adları yaz
             if (participants.length === 0) {
                 participants = INITIAL_PARTICIPANTS_NAMES.map(name => ({
                     name: name,
-                    password: '', 
+                    password: '',
                     wishlist: []
                 }));
-                
+
                 await saveData();
                 showAlert('İlkin iştirakçı adları yükləndi. Çəkmə aparılır...', 'success');
             }
-            
+
             // Əgər iştirakçılar var, amma çəkmə (assignments) yoxdursa, çəkilişi avtomatik et
             if (participants.length > 0 && Object.keys(assignments).length === 0) {
                 await drawNamesAndSave();
@@ -357,10 +375,10 @@
                 const doc = await db.collection('secretSanta').doc('data').get();
                 if (doc.exists) {
                     const data = doc.data();
-                    participants = data.participants || []; 
+                    participants = data.participants || [];
                     assignments = data.assignments || {};
                 }
-                
+
                 // İştirakçıları yoxla, lazımdırsa hazır adları yüklə və avtomatik çəkməni həyata keçir
                 await initializeParticipants();
 
@@ -380,7 +398,7 @@
         async function loginOrSetPassword() {
             const nameInput = document.getElementById('userName').value.trim();
             const passwordInput = document.getElementById('userPassword').value;
-            
+
             if (!nameInput || !passwordInput) {
                 showAlert('Ad və şifrəni daxil edin.', 'error');
                 return;
@@ -417,15 +435,15 @@
         }
 
         function revealRecipient() {
-            if (!currentUser) return; 
-            
+            if (!currentUser) return;
+
             const recipientName = assignments[currentUser.name];
-            
+
             if (!recipientName) {
                 showAlert('Sistemdə çəkmə nəticəsi yoxdur. Zəhmət olmasa tətbiqin admini ilə əlaqə saxlayın.', 'error');
                 return;
             }
-            
+
             currentView = 'reveal';
             render();
         }
@@ -434,14 +452,14 @@
         async function addWishItem() {
             const input = document.getElementById('newWishItem');
             const item = input.value.trim();
-            
+
             if (item && currentUser) {
                 if (!currentUser.wishlist) {
                     currentUser.wishlist = [];
                 }
                 currentUser.wishlist.push(item);
                 input.value = '';
-                
+
                 const index = participants.findIndex(p => p.name === currentUser.name);
                 if (index !== -1) {
                     participants[index] = currentUser;
@@ -466,19 +484,19 @@
                 }
             }
         }
-        
+
         // --- Render UI ---
 
         function render() {
             const app = document.getElementById('app');
             let participantNames = participants.map(p => p.name);
-            
+
             // --- Yüklənmə Səhifəsi ---
             if (currentView === 'loading') {
-                 app.innerHTML = `<div class="loading">🎄 Məlumatlar yüklənir...</div>`;
-                 return;
+                app.innerHTML = `<div class="loading">🎄 Məlumatlar yüklənir...</div>`;
+                return;
             }
-            
+
             // --- Giriş Səhifəsi ---
             if (currentView === 'login') {
                 app.innerHTML = `
@@ -508,11 +526,11 @@
                         </div>
                     </div>
                 `;
-            } 
-            
+            }
+
             // --- İstifadəçi Paneli ---
             else if (currentView === 'userDashboard') {
-                
+
                 app.innerHTML = `
                     <div class="card">
                         <h2 class="section-title">👋 Xoş Gəldin, ${currentUser.name}!</h2>
@@ -541,20 +559,20 @@
                                         <button class="delete-btn" onclick="removeWishItem(${index})">🗑️</button>
                                     </div>
                                 `).join('')}
-                                ${(!currentUser.wishlist || currentUser.wishlist.length === 0) ? 
-                                    '<p style="color: #666; text-align: center;">Siyahın boşdur. Nə istədiyini əlavə et!</p>' : ''}
+                                ${(!currentUser.wishlist || currentUser.wishlist.length === 0) ?
+                        '<p style="color: #666; text-align: center;">Siyahın boşdur. Nə istədiyini əlavə et!</p>' : ''}
                             </div>
                         </div>
                     </div>
                 `;
             }
-            
+
             // --- Nəticə Səhifəsi (Reveal) ---
             else if (currentView === 'reveal') {
                 const recipientName = assignments[currentUser.name];
                 const recipient = participants.find(p => p.name === recipientName);
                 const recipientWishlist = recipient ? recipient.wishlist : [];
-                
+
                 app.innerHTML = `
                     <div class="card">
                         <button onclick="currentView='userDashboard'; render();" style="margin-bottom: 20px;">
@@ -601,4 +619,5 @@
         loadData();
     </script>
 </body>
+
 </html>
